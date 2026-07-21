@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz · Casillas 82-89 IVA</title>
+<style>
+  :root{
+    --ink:#12203D;
+    --ink-soft:#4C5A7A;
+    --paper:#F3F4F7;
+    --card:#FFFFFF;
+    --gold:#D9A441;
+    --gold-soft:#F4E3C1;
+    --favor:#2E8B8B;
+    --line:#E4E6EC;
+    --ok:#2E8B57;
+    --ok-soft:#DFF0E6;
+    --bad:#C1543C;
+    --bad-soft:#F6E2DC;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh;
+    background:
+      radial-gradient(circle at 10% 10%, rgba(217,164,65,0.08), transparent 40%),
+      radial-gradient(circle at 90% 90%, rgba(46,139,139,0.08), transparent 40%),
+      var(--paper);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+    color:var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    padding:24px;
+  }
+  .wrap{ width:100%; max-width:480px; }
+
+  .top-row{ display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+  .eyebrow{ font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); }
+  .counter{ font-size:13px; font-weight:700; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+
+  .progress-bar{ height:5px; background:var(--line); border-radius:10px; overflow:hidden; margin-bottom:26px; }
+  .progress-fill{ height:100%; width:0%; background:linear-gradient(90deg, var(--gold), var(--favor)); transition:width .35s ease; }
+
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:22px;
+    padding:28px 26px; text-align:center;
+  }
+  .question{ font-size:19px; font-weight:800; line-height:1.4; margin-bottom:26px; }
+
+  .options{ display:flex; flex-direction:column; gap:12px; }
+  .opt{
+    font-family:inherit; font-size:16px; font-weight:700;
+    padding:15px 18px; border-radius:14px; border:1.5px solid var(--line);
+    background:var(--paper); color:var(--ink); cursor:pointer;
+    transition:transform .12s ease, border-color .15s ease, background .15s ease;
+    text-align:left;
+  }
+  .opt:hover{ border-color:var(--gold); }
+  .opt:active{ transform:scale(.98); }
+  .opt.correct{ background:var(--ok-soft); border-color:var(--ok); color:var(--ok); }
+  .opt.incorrect{ background:var(--bad-soft); border-color:var(--bad); color:var(--bad); }
+  .opt[disabled]{ cursor:default; }
+
+  .feedback{
+    margin-top:18px; font-size:14px; color:var(--ink-soft); line-height:1.5; min-height:20px;
+  }
+
+  .next-btn{
+    margin-top:22px; width:100%; font-family:inherit; font-size:15px; font-weight:700;
+    padding:14px; border:none; border-radius:100px; background:var(--ink); color:#fff;
+    cursor:pointer; opacity:0; pointer-events:none; transition:opacity .2s ease, transform .15s ease;
+  }
+  .next-btn.show{ opacity:1; pointer-events:auto; }
+  .next-btn:active{ transform:scale(.97); }
+
+  /* pantalla final */
+  .result{ display:none; text-align:center; }
+  .result.show{ display:block; }
+  .result .big{ font-size:56px; font-weight:800; margin-bottom:6px; }
+  .result .sub{ font-size:15px; color:var(--ink-soft); margin-bottom:26px; }
+  .retry-btn{
+    font-family:inherit; font-size:15px; font-weight:700; padding:14px 26px;
+    border:none; border-radius:100px; background:var(--ink); color:#fff; cursor:pointer;
+  }
+  .retry-btn:active{ transform:scale(.97); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div id="quizScreen">
+    <div class="top-row">
+      <span class="eyebrow">Quiz rápido · IVA</span>
+      <span class="counter" id="counter">1 / 8</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progFill"></div></div>
+
+    <div class="card">
+      <div class="question" id="questionText"></div>
+      <div class="options" id="optionsBox"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Siguiente →</button>
+    </div>
+  </div>
+
+  <div class="result" id="resultScreen">
+    <div class="card">
+      <div class="big" id="resultScore">0/8</div>
+      <div class="sub" id="resultMsg">¡Buen intento!</div>
+      <button class="retry-btn" onclick="startQuiz()">Volver a intentar</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const questions = [
+    { q: "¿En qué casilla registras el resultado cuando vendiste más de lo que compraste?", options: ["82","83","84","85"], answer: "82" },
+    { q: "¿En qué casilla registras el resultado cuando compraste más de lo que vendiste?", options: ["81","82","83","86"], answer: "83" },
+    { q: "¿Qué casilla es solo un traslado del saldo a favor del período anterior?", options: ["84","86","87","88"], answer: "84" },
+    { q: "¿Dónde anotas el IVA que otros te retuvieron al pagarte?", options: ["83","85","87","89"], answer: "85" },
+    { q: "¿Qué casilla ya descuenta lo que tenías a favor (84 y 85)?", options: ["82","86","88","89"], answer: "86" },
+    { q: "¿En qué casilla va el valor de una multa o sanción?", options: ["85","86","87","88"], answer: "87" },
+    { q: "¿Cuál es el total final que le debes pagar a la DIAN?", options: ["82","86","88","89"], answer: "88" },
+    { q: "¿Cuál es el total final que la DIAN te debe a ti?", options: ["83","86","88","89"], answer: "89" }
+  ];
+
+  let current = 0;
+  let score = 0;
+  let answered = false;
+
+  function shuffle(arr){
+    return arr.map(v=>({v, r:Math.random()})).sort((a,b)=>a.r-b.r).map(o=>o.v);
+  }
+
+  function renderQuestion(){
+    answered = false;
+    const item = questions[current];
+    document.getElementById('questionText').textContent = item.q;
+    document.getElementById('counter').textContent = `${current+1} / ${questions.length}`;
+    document.getElementById('progFill').style.width = `${(current/questions.length)*100}%`;
+    document.getElementById('feedback').textContent = '';
+    document.getElementById('nextBtn').classList.remove('show');
+
+    const box = document.getElementById('optionsBox');
+    box.innerHTML = '';
+    const opts = shuffle(item.options);
+    opts.forEach(opt=>{
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.textContent = 'Casilla ' + opt;
+      btn.onclick = ()=> selectAnswer(opt, btn);
+      box.appendChild(btn);
+    });
+  }
+
+  function selectAnswer(opt, btn){
+    if(answered) return;
+    answered = true;
+    const item = questions[current];
+    const isRight = opt === item.answer;
+    if(isRight) score++;
+
+    document.querySelectorAll('.opt').forEach(b=>{
+      b.disabled = true;
+      const val = b.textContent.replace('Casilla ','');
+      if(val === item.answer) b.classList.add('correct');
+      else if(b === btn) b.classList.add('incorrect');
+    });
+
+    document.getElementById('feedback').textContent = isRight
+      ? '¡Correcto!'
+      : `No, la respuesta correcta era la casilla ${item.answer}.`;
+    document.getElementById('nextBtn').classList.add('show');
+  }
+
+  function nextQuestion(){
+    current++;
+    if(current >= questions.length){
+      showResult();
+    } else {
+      renderQuestion();
+    }
+  }
+
+  function showResult(){
+    document.getElementById('quizScreen').style.display = 'none';
+    document.getElementById('resultScreen').classList.add('show');
+    document.getElementById('resultScore').textContent = `${score}/${questions.length}`;
+    let msg = '';
+    if(score === questions.length) msg = '¡Perfecto! Dominas las casillas 82 a 89.';
+    else if(score >= questions.length*0.6) msg = 'Bastante bien, repasa las que fallaste.';
+    else msg = 'Vale la pena repasar el tema antes de exponerlo.';
+    document.getElementById('resultMsg').textContent = msg;
+  }
+
+  function startQuiz(){
+    current = 0; score = 0;
+    document.getElementById('resultScreen').classList.remove('show');
+    document.getElementById('quizScreen').style.display = 'block';
+    renderQuestion();
+  }
+
+  startQuiz();
+</script>
+</body>
+</html>
